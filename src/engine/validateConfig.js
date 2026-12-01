@@ -16,12 +16,12 @@ export function isPowerOfTwo(n) {
 
 /** Show string in quotes so "8" and 8 look different in errors */
 function show(value) {
-    return typeof value === "string" ? `"${value}` : String(value);
+    return typeof value === "string" ? `"${value}"` : String(value);
 }
 
 /** Throw an error naming the field, the value recieved, and the rule */
 function fail(field, value, rule) {
-    throw new Error(`Invalid ${field}: recieved ${show(value)}. ${rule}`);
+    throw new Error(`Invalid ${field}: received ${show(value)}. ${rule}.`);
 }
 
 function checkBlockSize(value) {
