@@ -1,0 +1,137 @@
+/* Highlight colours, readable in light and dark mode. */
+:root {
+  --hit-bg: #d9f5e1;
+  --hit-fg: #14532d;
+  --fill-bg: #dbe8ff;
+  --fill-fg: #1e3a8a;
+  --evict-bg: #fde2e2;
+  --evict-fg: #7f1d1d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --hit-bg: #14432a;
+    --hit-fg: #bbf7d0;
+    --fill-bg: #1e2f57;
+    --fill-fg: #c7d7fe;
+    --evict-bg: #4c1d1d;
+    --evict-fg: #fecaca;
+  }
+}
+
+/* Scroll box: large caches scroll here instead of stretching the page. */
+.cache-grid {
+  max-height: 420px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.cache-grid table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-family: var(--mono);
+  font-size: 15px;
+}
+
+.cache-grid caption {
+  caption-side: top;
+  text-align: left;
+  padding: 6px 10px;
+  font-family: var(--sans);
+  font-size: 14px;
+}
+
+.cache-grid th,
+.cache-grid td {
+  padding: 8px 6px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+/* Sticky header row and Set column. */
+.cache-grid thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--code-bg);
+  color: var(--text-h);
+  font-family: var(--sans);
+  font-weight: 600;
+}
+
+.cache-grid tbody th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--code-bg);
+  color: var(--text-h);
+}
+
+.cache-grid thead th:first-child {
+  left: 0;
+  z-index: 3;
+}
+
+.cache-grid th:first-child {
+  width: 3.5em;
+}
+
+.cache-grid td {
+  color: var(--text-h);
+  transition: background-color 0.25s ease;
+}
+
+.cache-grid .cell--empty {
+  color: var(--text);
+  opacity: 0.6;
+}
+
+.cache-grid tr.is-active th {
+  color: var(--accent);
+}
+
+.cache-grid .cell--hit {
+  background: var(--hit-bg);
+  color: var(--hit-fg);
+  font-weight: 700;
+}
+
+.cache-grid .cell--fill {
+  background: var(--fill-bg);
+  color: var(--fill-fg);
+  font-weight: 700;
+}
+
+.cache-grid .cell--evict {
+  background: var(--evict-bg);
+  color: var(--evict-fg);
+  font-weight: 700;
+}
+
+.cache-grid .was {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+/* 512 blocks = 128 sets: tighter rows. */
+.cache-grid--compact table {
+  font-size: 13px;
+}
+
+.cache-grid--compact th,
+.cache-grid--compact td {
+  padding: 3px 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cache-grid td {
+    transition: none;
+  }
+}
