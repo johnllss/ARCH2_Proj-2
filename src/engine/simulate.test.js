@@ -159,6 +159,58 @@ describe("simulate", () => {
       expect(hitsOf(mru)).toBe(mruHits);
     });
 
+  // Step 3 hand trace: 8 cache blocks (2 sets), worked out on paper before coding.
+  // Same sequence for both policies. They diverge at access 8 (block 8).
+  describe("Step 3 hand trace: 0, 2, 4, 6, 1, 3, 0, 8, 2, 5, 0, 4", () => {
+    const handTraceSeq = [0, 2, 4, 6, 1, 3, 0, 8, 2, 5, 0, 4];
+    const rowsOf = (steps) =>
+      steps.map(({ block, set, way, hit, evicted }) => ({ block, set, way, hit, evicted }));
+
+    it("LRU: 2 hits, final set 0 = [0, 8, 2, 4]", () => {
+      const steps = simulate(config, "LRU", handTraceSeq);
+      expect(rowsOf(steps)).toEqual([
+        { block: 0, set: 0, way: 0, hit: false, evicted: null },
+        { block: 2, set: 0, way: 1, hit: false, evicted: null },
+        { block: 4, set: 0, way: 2, hit: false, evicted: null },
+        { block: 6, set: 0, way: 3, hit: false, evicted: null },
+        { block: 1, set: 1, way: 0, hit: false, evicted: null },
+        { block: 3, set: 1, way: 1, hit: false, evicted: null },
+        { block: 0, set: 0, way: 0, hit: true,  evicted: null },
+        { block: 8, set: 0, way: 1, hit: false, evicted: 2 }, // 2 is oldest
+        { block: 2, set: 0, way: 2, hit: false, evicted: 4 }, // 4 is oldest
+        { block: 5, set: 1, way: 2, hit: false, evicted: null },
+        { block: 0, set: 0, way: 0, hit: true,  evicted: null },
+        { block: 4, set: 0, way: 3, hit: false, evicted: 6 }, // 6 is oldest
+      ]);
+      expect(steps.at(-1).cache).toEqual([
+        [0, 8, 2, 4],
+        [1, 3, 5, null],
+      ]);
+    });
+
+    it("MRU: 3 hits, final set 0 = [8, 0, 4, 6]", () => {
+      const steps = simulate(config, "MRU", handTraceSeq);
+      expect(rowsOf(steps)).toEqual([
+        { block: 0, set: 0, way: 0, hit: false, evicted: null },
+        { block: 2, set: 0, way: 1, hit: false, evicted: null },
+        { block: 4, set: 0, way: 2, hit: false, evicted: null },
+        { block: 6, set: 0, way: 3, hit: false, evicted: null },
+        { block: 1, set: 1, way: 0, hit: false, evicted: null },
+        { block: 3, set: 1, way: 1, hit: false, evicted: null },
+        { block: 0, set: 0, way: 0, hit: true,  evicted: null },
+        { block: 8, set: 0, way: 0, hit: false, evicted: 0 }, // 0 was just used
+        { block: 2, set: 0, way: 1, hit: true,  evicted: null },
+        { block: 5, set: 1, way: 2, hit: false, evicted: null },
+        { block: 0, set: 0, way: 1, hit: false, evicted: 2 }, // 2 was just used
+        { block: 4, set: 0, way: 2, hit: true,  evicted: null },
+      ]);
+      expect(steps.at(-1).cache).toEqual([
+        [8, 0, 4, 6],
+        [1, 3, 5, null],
+      ]);
+    });
+  });
+
   describe("rejects bad input before simulating", () => {
     it("bad config", () => {
       expect(() => simulate({ ...config, cacheBlocks: 6 }, "LRU", [0])).toThrow(/cacheBlocks/);
