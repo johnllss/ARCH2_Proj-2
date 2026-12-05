@@ -139,11 +139,41 @@ Because modulo set mapping (`block mod (n/4)`) distributes consecutive blocks ev
 
 ---
 
-### 3. Random Sequence Analysis (TODO T24)
+### 3. Random Sequence Analysis
 
-> *Pattern: 64 uniformly random block indices in `0..1023` (identical sequence fed to both LRU and MRU per run).*
->
-> *TODO(T24): Insert Random sequence tables and comparative analysis.*
+**Pattern Specification:** Generate a sequence of $64$ uniformly random main memory block indices within `0..1023` ($1{,}024$ total main memory blocks). Because each run samples a fresh random trace, results vary slightly per execution; within each run, the exact same $64$-access sequence is fed simultaneously to both **4-Way BSA + LRU** and **4-Way BSA + MRU**.
+
+All runs below use the simulator defaults: **Block Size $B = 16$ words**, **$t_{\text{cache}} = 1\text{ ns}$**, and **$t_{\text{mem}} = 10\text{ ns}$**.
+
+#### Table 3A — Non-Load-Through Policy ($t_{\text{miss}} = 1 + 16 \times 10 + 1 = 162\text{ ns}$)
+
+| Cache Blocks ($n$) | Sets ($S = n/4$) | Policy | Accesses | Hits | Misses | Hit Rate | Miss Rate | AMAT (ns) | Total Time (ns) |
+| ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 4 | 1 | 4-Way BSA + LRU | 64 | 0 | 64 | 0.00% | 100.00% | 162.00 | 10,368 |
+| 4 | 1 | 4-Way BSA + MRU | 64 | 0 | 64 | 0.00% | 100.00% | 162.00 | 10,368 |
+| 8 | 2 | 4-Way BSA + LRU | 64 | 0 | 64 | 0.00% | 100.00% | 162.00 | 10,368 |
+| 8 | 2 | 4-Way BSA + MRU | 64 | 0 | 64 | 0.00% | 100.00% | 162.00 | 10,368 |
+| 16 | 4 | 4-Way BSA + LRU | 64 | 1 | 63 | 1.56% | 98.44% | 159.48 *(159.484)* | 10,207 |
+| 16 | 4 | 4-Way BSA + MRU | 64 | 0 | 64 | 0.00% | 100.00% | 162.00 | 10,368 |
+| 32 | 8 | 4-Way BSA + LRU | 64 | 1 | 63 | 1.56% | 98.44% | 159.48 *(159.484)* | 10,207 |
+| 32 | 8 | 4-Way BSA + MRU | 64 | 0 | 64 | 0.00% | 100.00% | 162.00 | 10,368 |
+
+#### Table 3B — Load-Through Policy ($t_{\text{miss}} = 1 + 10 = 11\text{ ns}$)
+
+| Cache Blocks ($n$) | Sets ($S = n/4$) | Policy | Accesses | Hits | Misses | Hit Rate | Miss Rate | AMAT (ns) | Total Time (ns) |
+| ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 4 | 1 | 4-Way BSA + LRU | 64 | 0 | 64 | 0.00% | 100.00% | 11.00 | 704 |
+| 4 | 1 | 4-Way BSA + MRU | 64 | 0 | 64 | 0.00% | 100.00% | 11.00 | 704 |
+| 8 | 2 | 4-Way BSA + LRU | 64 | 0 | 64 | 0.00% | 100.00% | 11.00 | 704 |
+| 8 | 2 | 4-Way BSA + MRU | 64 | 1 | 63 | 1.56% | 98.44% | 10.84 *(10.844)* | 694 |
+| 16 | 4 | 4-Way BSA + LRU | 64 | 1 | 63 | 1.56% | 98.44% | 10.84 *(10.844)* | 694 |
+| 16 | 4 | 4-Way BSA + MRU | 64 | 0 | 64 | 0.00% | 100.00% | 11.00 | 704 |
+
+#### Technical Explanation
+
+**4-Way BSA + LRU and 4-Way BSA + MRU perform almost identically on Random sequences, with both policies averaging near a 0% hit rate.** Having 64 uniform random blocks from 1,024 main memory addresses (`0..1023`) eliminates temporal and spatial locality, making duplicate requests very rare and turning almost every access into a compulsory miss (0 hits in three of the seven runs, and at most 1 hit or 1.56% in the rest). Because random sampling is memoryless, neither policy holds a structural advantage, and eviction choices only matter when a repeated block maps to a set that has already filled all 4 ways. Short-gap repeats favor LRU, such as Block `645` (`n = 16`, Non-Load-Through), Block `109` (`n = 32`, Non-Load-Through), and Block `181` (`n = 16`, Load-Through), because the block still resides inside the 4-way set when requested again, whereas MRU immediately evicts the most recently placed block. Long-gap repeats like Block `306` (`n = 8`, Load-Through) favor MRU when more than 4 misses occur in that set before the repeat, leaving both policies nearly tied across all 448 total accesses (3 hits for LRU vs. 1 hit for MRU).
+
+**Increasing cache size does not reliably improve Random hit rates, whereas switching to `load-through` drastically cuts access latency without changing hit counts.** Unlike Sequential and Mid-Repeat workloads, scaling from `n = 4` (1 set) to `n = 32` (8 sets) still leaves compulsory misses dominant because 64 accesses cover only a small part of the 1,024-block address space. Hit and miss counts depend only on the block sequence and replacement policy, which stay between 0 and 1 hits (0.00%–1.56%) under both `non-load-through` and `load-through`. However, `load-through` forwards the requested word immediately instead of waiting for the full 16-word block transfer, cutting the miss penalty by 93.21% (from 162 ns to 11 ns), reducing AMAT from 159.48–162.00 ns down to 10.84–11.00 ns, and lowering total memory access time from 10,207–10,368 ns to 694–704 ns.
 
 ---
 
