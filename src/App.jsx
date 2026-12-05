@@ -12,7 +12,11 @@ import {
   DEFAULT_MEMORY_ACCESS_TIME,
 } from "./engine/statistics.js";
 import { MEMORY_BLOCKS, WAYS } from "./engine/constants.js";
-import { HAND_TRACE, sequentialFixture } from "./fixtures/traceFixtures.js";
+import {
+  generateSequential,
+  generateMidRepeat,
+  generateRandom,
+} from "./engine/sequences.js";
 import "./App.css";
 
 const INITIAL_CONFIG = {
@@ -54,38 +58,49 @@ const POLICY_COLUMNS = [
 ];
 
 /**
- * Resolve a memory block sequence from traceFixtures.js for the chosen test case.
- * TODO(T17): swap this fixture resolver for T06 sequence generators
- * (generateSequential, generateMidRepeat, generateRandom).
+ * Build the memory block sequence for the chosen test case (T06 generators).
+ * n is the number of cache blocks. Random makes a new sequence on every Run.
  *
  * @param {"sequential" | "mid-repeat" | "random"} testCase
- * @param {number} cacheBlocks
+ * @param {number} cacheBlocks n
+ * @returns {{ sequence: number[], sourceNote: string }}
  */
-function resolveFixtureSequence(testCase, cacheBlocks) {
+function buildSequence(testCase, cacheBlocks) {
+  const n = cacheBlocks;
+
   if (testCase === "sequential") {
     return {
-      sequence: sequentialFixture(cacheBlocks).sequence,
-      sourceNote: `Fixture: sequentialFixture(${cacheBlocks})`,
+      sequence: generateSequential(n),
+      sourceNote: `Blocks 0–${2 * n - 1}, repeated twice (n = ${n})`,
     };
   }
 
-  return {
-    sequence: HAND_TRACE.sequence,
-    sourceNote: `Fixture: HAND_TRACE (placeholder for ${TEST_CASE_LABELS[testCase]} generator in T17)`,
-  };
+  if (testCase === "mid-repeat") {
+    return {
+      sequence: generateMidRepeat(n),
+      sourceNote: `0–${n - 1}, then 0–${2 * n - 1} twice, then each part reversed (n = ${n})`,
+    };
+  }
+
+  if (testCase === "random") {
+    return {
+      sequence: generateRandom(),
+      sourceNote: `64 random blocks from 0–${MEMORY_BLOCKS - 1}, new on every Run`,
+    };
+  }
+
+  throw new Error(`Unknown test case: ${testCase}`);
 }
 
 /**
  * Execute both LRU and MRU on the exact same validated config and access sequence.
+ * The sequence is built once here, so a random run gives both policies the same blocks.
  *
  * @param {import("./engine/types.js").Config} config
  * @param {"sequential" | "mid-repeat" | "random"} testCase
  */
 function runComparison(config, testCase) {
-  const { sequence, sourceNote } = resolveFixtureSequence(
-    testCase,
-    config.cacheBlocks
-  );
+  const { sequence, sourceNote } = buildSequence(testCase, config.cacheBlocks);
   const lruSteps = simulate(config, "LRU", sequence);
   const mruSteps = simulate(config, "MRU", sequence);
 
