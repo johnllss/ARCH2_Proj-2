@@ -132,14 +132,10 @@ All runs below use the simulator defaults: **Block Size $B = 16$ words**, **$t_{
 
 #### Technical Explanation
 
-1. **Why LRU thrashes on cyclic $2n$ sweeps:**
-   The Mid-Repeat working set spans $2n$ blocks—exactly **twice** the cache capacity ($n$ blocks). After the initial `0..n-1` warmup fills the cache, the first half of forward sweep 1 (`0..n-1`) hits, yielding all $n$ of LRU's hits. Once the upper half (`n..2n-1`) arrives, LRU evicts the oldest blocks (`0..n-1`) in order. When forward sweep 2 restarts at block `0`, every block needed next was just evicted, causing **0% hits** for the entire rest of the trace (both the second forward sweep and the entire reversed half).
-2. **Why MRU outperforms LRU (+32.50 percentage points, 4.25$\times$ more hits):**
-   When a miss occurs on a full set, MRU evicts only the **most recently used** way rather than the oldest way. During `4, 5, 6, 7` at $n = 4$, MRU repeatedly reuses a single slot (`3 -> 4 -> 5 -> 6 -> 7`), keeping the oldest three blocks (`0, 1, 2`) pinned in the cache for the next cycle. As a result, MRU scores hits on **every** subsequent segment (4/8 in forward sweep 2, 2/4 in reversed warmup, 3/8 in reversed sweep 1, and 4/8 in reversed sweep 2).
-3. **Why hit rate, miss rate, and AMAT are invariant across $n = 4, 8, 16$:**
-   Because the modulo mapping $\text{setIndex} = \text{block} \bmod S$ with $S = n / 4$ stripes consecutive blocks round-robin across all $S$ sets, each individual 4-way set receives an isomorphic 40-access sub-trace of 8 distinct blocks ($2W$ blocks in a $W$-way set). Scaling $n$ doubles the number of sets and doubles the sequence length ($10n$), so hits, misses, and total access time scale linearly by $2\times$ while hit rate ($10.00\%$ LRU vs. $42.50\%$ MRU), miss rate ($90.00\%$ vs. $57.50\%$), and AMAT remain exact constants.
-4. **Impact of Read Policy:**
-   Switching from `non-load-through` ($t_{\text{miss}} = 162\text{ ns}$) to `load-through` ($t_{\text{miss}} = 11\text{ ns}$) cuts the miss penalty by $93.21\%$ by forwarding the requested word directly to the CPU instead of waiting for all 16 words to transfer before reading the cache. Under both policies, MRU delivers substantial latency savings over LRU: **35.86% lower AMAT and total time** under non-load-through (`145.90 ns -> 93.58 ns`) and **32.50% lower AMAT and total time** under load-through (`10.00 ns -> 6.75 ns`).
+In the Mid-Repeat test, the working set spans 2n blocks-twice the cache capacity (n blocks)- causing **LRU** to thrash after its initial n hits. As blocks `n..2n-1` arrive, **LRU** removes the oldest blocks (`0..n-1`), leaving every block needed for the next sweep missing and yielding **0%** hits for the rest of the trace. On the other hand, **MRU** evicts only the most recently used way when a set fills, repeatedly reusing a single slot while keeping the three oldest blocks pinned for subsequent passes, which earns **4.25x** more hits.
+
+Because modulo set mapping (`block mod (n/4)`) distributes consecutive blocks evenly across all sets, scaling n across 4, 8, and 16 doubles both the set count and sequence length (10n), keeping hit rates, miss rates, and AMAT identical across all the aforementioned sizes. Switching from **non-load through** (162ns miss penalty) to **load-through** (11ns miss penalty) cuts the miss penalty by **93.21%** by forwarding the requested word directly to the CPU, with **MRU** lowering AMAT and total access time by **35.86%** under **non-load through** and by **32.50%** under **load-through**.
+
 
 ---
 
