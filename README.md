@@ -2,6 +2,8 @@
 
 ## Introduction
 
+**Live Demo:** [https://arch2-proj-2.onrender.com](https://arch2-proj-2.onrender.com)
+
 This repository implements the **Machine 7 Cache Memory Simulator** for **CSARCH2 Case Study Project #2**. It models and compares two replacement policies on a **4-Way Block Set Associative (BSA)** cache:
 
 - **4-Way BSA + LRU** (Least Recently Used)
@@ -185,7 +187,9 @@ All runs below use the simulator defaults: **Block Size $B = 16$ words**, **$t_{
 
 ## Video Walkthrough
 
-> *todo: t26*
+**YouTube:** [PASTE_YOUTUBE_LINK_HERE](PASTE_YOUTUBE_LINK_HERE)
+
+> *TODO: replace both placeholders above with the final video URL.*
 
 ---
 
