@@ -20,7 +20,7 @@ The web application (built with **Vite**, **React**, and **Vitest**) executes bo
 | **Cache Organization** | 4-Way Block Set Associative ($W = 4$ ways per set) |
 | **Number of Sets ($S$)** | $S = n / 4$, where $n$ is the total number of cache blocks |
 | **Set Mapping Function** | $\text{setIndex} = \text{blockNumber} \bmod S$ |
-| **Cache Size ($n$)** | Power of 2, $4 \le n \le 512$ blocks (default: $16$ blocks = $4$ sets $\times$ $4$ ways) |
+| **Cache Size ($n$)** | Power of 2, $n \ge 4$ (no fixed maximum). Sequential and Mid-Repeat need $n \le 512$ so blocks $0$ to $2n-1$ stay inside the 1,024-block main memory. |
 | **Block Size ($B$)** | Power of 2, $B \ge 2$ words (default: $16$ words) |
 | **Main Memory Size** | Fixed at $1{,}024$ blocks (block indices `0–1023`) |
 | **Replacement Policies** | `LRU` vs. `MRU` (compared side by side on identical traces) |

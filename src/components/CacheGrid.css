@@ -120,7 +120,6 @@
   opacity: 0.8;
 }
 
-/* 512 blocks = 128 sets: tighter rows. */
 .cache-grid--compact table {
   font-size: 13px;
 }

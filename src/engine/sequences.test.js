@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { MEMORY_BLOCKS, MAX_CACHE_BLOCKS } from "./constants.js";
+import { MEMORY_BLOCKS, MAX_PATTERN_CACHE_BLOCKS } from "./constants.js";
 import {
   generateSequential,
   generateMidRepeat,
@@ -60,7 +60,7 @@ describe("generateMidRepeat", () => {
   });
 
   it("stays inside main memory at the largest cache size", () => {
-    expect(Math.max(...generateMidRepeat(MAX_CACHE_BLOCKS))).toBeLessThan(MEMORY_BLOCKS);
+    expect(Math.max(...generateMidRepeat(MAX_PATTERN_CACHE_BLOCKS))).toBeLessThan(MEMORY_BLOCKS);
   });
 
   it.each([3, 0, 4.5, "8"])("rejects n = %s", (n) => {
@@ -91,5 +91,16 @@ describe("generateRandom", () => {
       return () => (s = (s * 16807) % 2147483647) / 2147483647;
     };
     expect(generateRandom(seeded())).toEqual(generateRandom(seeded()));
+  });
+});
+
+describe("test cases that do not fit in main memory", () => {
+  it.each([1024, 4096])("sequential and mid-repeat reject n = %s with a memory error", (n) => {
+    expect(() => generateSequential(n)).toThrow(/main memory/);
+    expect(() => generateMidRepeat(n)).toThrow(/main memory/);
+  });
+
+  it("random still works for n above 512", () => {
+    expect(generateRandom()).toHaveLength(64);
   });
 });
