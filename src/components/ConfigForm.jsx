@@ -1,7 +1,9 @@
-// T11: Configuration form, test case selector, validation, and Run control.
+// T11: Configuration form, test case selector, validation, and Run control
+
+import { checkTestCaseFits } from "../engine/sequences.js";
 
 import { useState } from "react";
-import { MAX_CACHE_BLOCKS, MEMORY_BLOCKS, WAYS } from "../engine/constants.js";
+import { MEMORY_BLOCKS, WAYS } from "../engine/constants.js";
 import {
   DEFAULT_CACHE_ACCESS_TIME,
   DEFAULT_MEMORY_ACCESS_TIME,
@@ -112,8 +114,7 @@ export default function ConfigForm({
   const validSetCount =
     typeof parsedCacheBlocks === "number" &&
     isPowerOfTwo(parsedCacheBlocks) &&
-    parsedCacheBlocks >= WAYS &&
-    parsedCacheBlocks <= MAX_CACHE_BLOCKS
+    parsedCacheBlocks >= WAYS
       ? parsedCacheBlocks / WAYS
       : null;
 
@@ -141,6 +142,13 @@ export default function ConfigForm({
     const nextErrors = collectValidationErrors(candidate);
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
+      return;
+    }
+
+    try {
+      checkTestCaseFits(candidate.cacheBlocks, testCase);
+    } catch (err) {
+      setErrors({ form: err.message });
       return;
     }
 
@@ -194,7 +202,7 @@ export default function ConfigForm({
             aria-describedby="config-cache-blocks-hint"
           />
           <span id="config-cache-blocks-hint" className="config-field__hint">
-            Power of 2, 4–{MAX_CACHE_BLOCKS} (16+ recommended)
+            Power of 2, at least 4 (16+ recommended)
             {validSetCount !== null &&
               ` · ${validSetCount} set${validSetCount === 1 ? "" : "s"} × ${WAYS} ways`}
           </span>

@@ -1,4 +1,4 @@
-import { MEMORY_BLOCKS } from "./constants.js";
+import { MEMORY_BLOCKS, MAX_PATTERN_CACHE_BLOCKS } from "./constants.js";
 
 // Test case sequence generators (T06).
 // n = number of cache blocks. Each generator returns an array of memory block numbers
@@ -35,6 +35,18 @@ function checkN(n) {
     }
 }
 
+/** Throws a clear error when a test case would read blocks outside main memory */
+export function checkTestCaseFits(n, testCase) {
+    if (testCase === "random") return;
+    if (n > MAX_PATTERN_CACHE_BLOCKS) {
+        throw new Error(
+            `Invalid test case "${testCase}" for cacheBlocks ${n}: it reads blocks 0 to ${2 * n - 1}, ` +
+            `but main memory only has blocks 0 to ${MEMORY_BLOCKS - 1}. ` +
+            `Use cacheBlocks of ${MAX_PATTERN_CACHE_BLOCKS} or less, or choose the Random test case.`
+        );
+    }
+}
+
 /**
  * Sequential test (C7): blocks 0..2n-1, and the whole sequence appears twice.
  * n = 4 -> 0..7, 0..7 (16 accesses).
@@ -43,6 +55,7 @@ function checkN(n) {
  */
 export function generateSequential(n) {
     checkN(n);
+    checkTestCaseFits(n, "sequential");
     return repeat(range(0, 2 * n - 1), SEQUENTIAL_REPEATS);
 }
 
@@ -62,6 +75,7 @@ export function generateSequential(n) {
  */
 export function generateMidRepeat(n) {
     checkN(n);
+    checkTestCaseFits(n, "mid-repeat");
     const forward = [...range(0, n - 1), ...repeat(range(0, 2 * n - 1), MID_REPEAT_TIMES)];
     const reversed = [...rangeDown(n - 1, 0), ...repeat(rangeDown(2 * n - 1, 0), MID_REPEAT_TIMES)];
     return [...forward, ...reversed];

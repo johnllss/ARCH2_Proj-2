@@ -47,10 +47,10 @@ describe("validateConfig", () => {
   });
 
   describe("cacheBlocks", () => {
-    it.each([4, 16, 32, 512])("accepts %s", (v) => {
+    it.each([4, 16, 32, 512, 1024, 4096])("accepts %s", (v) => {
       expect(() => validateConfig(withField("cacheBlocks", v))).not.toThrow();
     });
-    it.each([2, 6, -4, 8.5, 1024])("rejects %s", (v) => {
+    it.each([0, 1, 2, 6, -4, 8.5])("rejects %s", (v) => {
       expect(() => validateConfig(withField("cacheBlocks", v))).toThrow(/cacheBlocks/);
     });
   });

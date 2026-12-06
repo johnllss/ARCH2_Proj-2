@@ -7,7 +7,7 @@
 import { describe, it, expect } from "vitest";
 import { simulate } from "./simulate.js";
 import { generateSequential, generateMidRepeat, generateRandom } from "./sequences.js";
-import { WAYS, MAX_CACHE_BLOCKS } from "./constants.js";
+import { WAYS, MAX_PATTERN_CACHE_BLOCKS } from "./constants.js";
 
 const baseConfig = {
   blockSize: 16,
@@ -164,7 +164,7 @@ describe("n = 4 (one set): hand traces", () => {
 });
 
 describe("invariants hold on every step", () => {
-  const sizes = [4, 8, 16, 32, MAX_CACHE_BLOCKS];
+  const sizes = [4, 8, 16, 32, MAX_PATTERN_CACHE_BLOCKS];
   const policies = ["LRU", "MRU"];
 
   describe.each(policies)("%s", (policy) => {
@@ -186,7 +186,7 @@ describe("invariants hold on every step", () => {
 });
 
 describe("matches the reference model", () => {
-  const sizes = [4, 8, 16, 64, MAX_CACHE_BLOCKS];
+  const sizes = [4, 8, 16, 64, MAX_PATTERN_CACHE_BLOCKS];
 
   describe.each(["LRU", "MRU"])("%s", (policy) => {
     it.each(sizes)("sequential and mid-repeat, n = %s", (n) => {
@@ -214,10 +214,10 @@ describe("matches the reference model", () => {
 });
 
 describe("n = 512 (largest cache, 128 sets)", () => {
-  const config = configFor(MAX_CACHE_BLOCKS);
+  const config = configFor(MAX_PATTERN_CACHE_BLOCKS);
 
   it("mid-repeat uses blocks up to 1023 and both policies see the same 5120 accesses", () => {
-    const seq = generateMidRepeat(MAX_CACHE_BLOCKS);
+    const seq = generateMidRepeat(MAX_PATTERN_CACHE_BLOCKS);
     const lru = simulate(config, "LRU", seq);
     const mru = simulate(config, "MRU", seq);
     expect(lru).toHaveLength(5120);
@@ -234,5 +234,23 @@ describe("n = 512 (largest cache, 128 sets)", () => {
     steps.forEach((s, i) => {
       expect(s.hit).toBe(seq.slice(0, i).includes(s.block));
     });
+  });
+});
+
+describe("n above 512 (random only)", () => {
+  describe.each(["LRU", "MRU"])("%s", (policy) => {
+    it.each([1024, 4096])("random, n = %s: 64 valid steps", (n) => {
+      const seq = generateRandom(seededRng(n));
+      const steps = simulate(configFor(n), policy, seq);
+      expect(steps).toHaveLength(64);
+      expectValidSteps(steps, n, seq);
+    });
+  });
+
+  it.each([1024, 4096])("n = %s: both policies see the same 64 blocks", (n) => {
+    const seq = generateRandom(seededRng(n));
+    const lru = simulate(configFor(n), "LRU", seq);
+    const mru = simulate(configFor(n), "MRU", seq);
+    expect(lru.map((s) => s.block)).toEqual(mru.map((s) => s.block));
   });
 });

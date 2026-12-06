@@ -1,5 +1,3 @@
-import { MAX_CACHE_BLOCKS } from "./constants.js";
-
 const READ_POLICIES = ["load-through", "non-load-through"];
 
 /**
@@ -30,10 +28,9 @@ function checkBlockSize(value) {
     }
 }
 
-// TODO: recheck specs
 function checkCacheBlocks(value) {
-    if (!isPowerOfTwo(value) || value < 4 || value > MAX_CACHE_BLOCKS) {
-        fail("cacheBlocks", value, `Must be a power of 2, from 4 to ${MAX_CACHE_BLOCKS}`);
+    if (!isPowerOfTwo(value) || value < 4) {
+        fail("cacheBlocks", value, "Must be a power of 2, at least 4");
     }
 }
 
