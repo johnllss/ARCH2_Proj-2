@@ -187,9 +187,7 @@ All runs below use the simulator defaults: **Block Size $B = 16$ words**, **$t_{
 
 ## Video Walkthrough
 
-**YouTube:** [PASTE_YOUTUBE_LINK_HERE](PASTE_YOUTUBE_LINK_HERE)
-
-> *TODO: replace both placeholders above with the final video URL.*
+**YouTube:** [https://youtu.be/hR6o1BROHbM?si=FDi0Eoh-TsLB87uD](https://youtu.be/hR6o1BROHbM?si=FDi0Eoh-TsLB87uD)
 
 ---
 
